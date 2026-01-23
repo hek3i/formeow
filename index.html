@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nandu & Arooja's World</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;600&family=Grand+Hotel&family=VT323&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/interact.js/1.10.11/interact.min.js"></script>
+
+    <style>
+        /* --- CORE AESTHETICS --- */
+        :root {
+            --primary: #ff9a9e;
+            --secondary: #fad0c4;
+            --accent: #a18cd1;
+        }
+
+        body {
+            font-family: 'Fredoka', sans-serif;
+            margin: 0;
+            height: 100vh;
+            overflow: hidden;
+            background: linear-gradient(120deg, #a18cd1 0%, #fbc2eb 100%);
+            background-size: 200% 200%;
+            animation: gradientBG 15s ease infinite;
+            cursor: url('data:image/svg+xml;utf8,<svg id="svg" xmlns="http://www.w3.org/2000/svg" height="32" width="32"><path d="M16,28.261c0,0-14-9.922-14-19.141c0-4.668,5.186-5.117,7.219-3.086C11.5,8.25,16,14,16,14s4.5-5.75,6.781-7.965c2.033-2.03,7.219-1.582,7.219,3.086C30,18.339,16,28.261,16,28.261z" fill="%23ff6b6b" stroke="white" stroke-width="2"/></svg>') 16 16, auto;
+            touch-action: none;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* --- UTILITIES --- */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+        }
+
+        .handwriting { font-family: 'Grand Hotel', cursive; }
+        .block-font { font-family: 'Space Grotesk', sans-serif; }
+        .pixel-font { font-family: 'VT323', monospace; }
+
+        .hidden-panel {
+            display: none !important;
+            opacity: 0;
+        }
+
+        /* Scrollbar */
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: rgba(255,255,255,0.1); }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.5); border-radius: 10px; }
+
+        /* --- WRAPPED STORIES --- */
+        .story-container {
+            position: absolute;
+            inset: 0;
+            background: black;
+            z-index: 60;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .story-slide {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: white;
+            padding: 2rem;
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+
+        .story-slide.active { opacity: 1; pointer-events: auto; z-index: 10; }
+
+        .story-bars { display: flex; gap: 4px; padding: 10px 10px 0 10px; z-index: 20; }
+        .bar { height: 4px; background: rgba(255,255,255,0.3); flex: 1; border-radius: 2px; overflow: hidden; }
+        .bar-fill { height: 100%; width: 0%; background: white; transition: width 0.1s linear; }
+
+        /* Animations */
+        .slide-up { animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0; transform: translateY(50px); }
+        .zoom-in { animation: zoomIn 1s ease forwards; opacity: 0; transform: scale(0.5); }
+        
+        @keyframes slideUp { to { opacity: 1; transform: translateY(0); } }
+        @keyframes zoomIn { to { opacity: 1; transform: scale(1); } }
+
+        /* --- DASHBOARD & APPS --- */
+        .app-icon {
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            animation: float 6s ease-in-out infinite;
+        }
+        .app-icon:hover { transform: scale(1.15) rotate(3deg); z-index: 50; cursor: pointer; }
+        .app-icon:nth-child(1) { animation-delay: 0s; }
+        .app-icon:nth-child(2) { animation-delay: 1s; }
+        .app-icon:nth-child(3) { animation-delay: 2s; }
+        .app-icon:nth-child(4) { animation-delay: 0.5s; }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+            100% { transform: translateY(0px); }
+        }
+
+        /* --- COMPONENTS --- */
+        .cd-disk {
+            background: conic-gradient(from 0deg, #333 0%, #111 20%, #333 40%, #555 50%, #333 60%, #111 80%, #333 100%);
+            border-radius: 50%;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            transition: transform 1s linear;
+            animation: spin 4s linear infinite;
+            animation-play-state: paused;
+        }
+        .cd-disk::after {
+            content: '';
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 20%; height: 20%;
+            background: #a18cd1;
+            border-radius: 50%;
+            border: 4px solid white;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        /* --- DRAGGABLE PHOTOS (Updated for Responsive Layout) --- */
+        .draggable {
+            touch-action: none;
+            user-select: none;
+            position: absolute;
+            transform: translate(0px, 0px);
+            transition: box-shadow 0.2s;
+            cursor: grab;
+            box-sizing: border-box;
+            
+            /* Flex layout for responsive content */
+            display: flex;
+            flex-direction: column;
+            background: white;
+            padding: 12px;
+            padding-bottom: 24px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+            
+            /* Constraints */
+            min-width: 140px;
+            min-height: 180px;
+            max-width: 80vw;
+            max-height: 80vh;
+        }
+        
+        .draggable:active { cursor: grabbing; box-shadow: 0 20px 40px rgba(0,0,0,0.3); z-index: 1000 !important; }
+
+        /* Image Wrapper inside draggable */
+        .draggable-img-wrapper {
+            flex: 1; /* Grow to fill available space */
+            width: 100%;
+            overflow: hidden;
+            position: relative;
+            background: #f3f4f6;
+            margin-bottom: 8px;
+            pointer-events: none; /* Let clicks pass through for fullscreen */
+        }
+
+        .draggable-img-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Caption inside draggable */
+        .draggable-caption {
+            text-align: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+            color: #333;
+            pointer-events: none;
+            flex-shrink: 0; /* Never shrink text area */
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        /* Fullscreen Photo Modal */
+        #fullscreenPhoto {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.9);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        #fullscreenPhoto.active { opacity: 1; pointer-events: auto; }
+        #fullscreenImg {
+            max-width: 90%;
+            max-height: 80vh;
+            border: 10px solid white;
+            border-radius: 4px;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+        }
+
+        /* Envelope */
+        .envelope-wrapper {
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        .envelope-wrapper:hover { transform: scale(1.05); }
+
+        /* --- PUZZLE STYLES --- */
+        #puzzleBoard {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2px;
+            background: rgba(255,255,255,0.2);
+            padding: 4px;
+            border-radius: 8px;
+            width: 300px;
+            height: 400px;
+        }
+        .puzzle-piece {
+            width: 100%;
+            height: 100%;
+            background-size: 300px 400px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            border-radius: 4px;
+        }
+        .puzzle-piece.selected {
+            border: 2px solid #fff;
+            box-shadow: 0 0 15px #ff9a9e;
+            transform: scale(1.05);
+            z-index: 10;
+        }
+
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <audio id="bgMusic" loop>
+        <source src="music/seasons.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- === FULLSCREEN PHOTO VIEWER === -->
+    <div id="fullscreenPhoto" onclick="closeFullscreen()">
+        <img id="fullscreenImg" src="" alt="Full Memory">
+        <p class="absolute bottom-10 text-white text-xl animate-bounce">Click to close</p>
+    </div>
+
+    <!-- === SCREEN 1: LOCK SCREEN === -->
+    <div id="lockScreen" class="absolute inset-0 flex flex-col items-center justify-center z-[200] transition-all duration-700">
+        <div class="glass-panel p-8 rounded-[40px] w-80 text-center shadow-2xl relative overflow-hidden">
+            <div class="mb-6">
+                <div class="w-20 h-20 bg-white rounded-full mx-auto mb-4 flex items-center justify-center text-4xl shadow-md animate-bounce">🔒</div>
+                <h1 class="text-2xl font-bold text-white drop-shadow-md">For My Arooja :3 </h1>
+                <p class="text-white/80 text-sm">Enter Passcode</p>
+            </div>
+            <div class="flex justify-center gap-4 mb-6" id="dots">
+                <div class="w-4 h-4 rounded-full bg-white/30 border border-white transition-all duration-300"></div>
+                <div class="w-4 h-4 rounded-full bg-white/30 border border-white transition-all duration-300"></div>
+                <div class="w-4 h-4 rounded-full bg-white/30 border border-white transition-all duration-300"></div>
+                <div class="w-4 h-4 rounded-full bg-white/30 border border-white transition-all duration-300"></div>
+            </div>
+            <p id="lockError" class="text-red-200 font-bold text-sm mb-4 h-5 opacity-0 transition-opacity">Wrong code!</p>
+            
+            <div class="grid grid-cols-3 gap-3">
+                <button onclick="addDigit(1)" class="keypad-btn p-4 rounded-2xl text-xl font-bold text-white hover:bg-white/20 active:bg-white/40 transition cursor-pointer">1</button>
+                <button onclick="addDigit(2)" class="keypad-btn p-4 rounded-2xl text-xl font-bold text-white hover:bg-white/20 active:bg-white/40 transition cursor-pointer">2</button>
+                <button onclick="addDigit(3)" class="keypad-btn p-4 rounded-2xl text-xl font-bold text-white hover:bg-white/20 active:bg-white/40 transition cursor-pointer">3</button>
+                <button onclick="addDigit(4)" class="keypad-btn p-4 rounded-2xl text-xl font-bold text-white hover:bg-white/20 active:bg-white/40 transition cursor-pointer">4</button>
+                <button onclick="addDigit(5)" class="keypad-btn p-4 rounded-2xl text-xl font-bold text-white hover:bg-white/20 active:bg-white/40 transition cursor-pointer">5</button>
+                <button onclick="addDigit(6)" class="keypad-btn p-4 rounded-2xl text-xl font-bold text-white hover:bg-white/20 active:bg-white/40 transition cursor-pointer">6</button>
+                <button onclick="addDigit(7)" class="keypad-btn p-4 rounded-2xl text-xl font-bold text-white hover:bg-white/20 active:bg-white/40 transition cursor-pointer">7</button>
+                <button onclick="addDigit(8)" class="keypad-btn p-4 rounded-2xl text-xl font-bold text-white hover:bg-white/20 active:bg-white/40 transition cursor-pointer">8</button>
+                <button onclick="addDigit(9)" class="keypad-btn p-4 rounded-2xl text-xl font-bold text-white hover:bg-white/20 active:bg-white/40 transition cursor-pointer">9</button>
+                <button onclick="clearDigits()" class="col-span-1 bg-red-300/50 p-4 rounded-2xl text-white font-bold text-sm hover:bg-red-300/70 transition cursor-pointer">CLR</button>
+                <button onclick="addDigit(0)" class="keypad-btn p-4 rounded-2xl text-xl font-bold text-white hover:bg-white/20 active:bg-white/40 transition cursor-pointer">0</button>
+                <button class="col-span-1 bg-white/20 p-4 rounded-2xl text-white transition cursor-pointer hover:scale-105">❤️</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- === SCREEN 2: ENVELOPE === -->
+    <div id="envelopeScreen" class="absolute inset-0 flex items-center justify-center z-[150] hidden-panel transition-all duration-700">
+        <div class="envelope-wrapper" onclick="openLetter()">
+            <div class="w-72 h-48 bg-pink-500 rounded-lg shadow-2xl relative flex items-center justify-center z-10">
+                <div class="absolute inset-x-0 bottom-0 h-0 border-l-[144px] border-l-transparent border-r-[144px] border-r-transparent border-b-[96px] border-b-pink-600 rounded-b-lg"></div>
+                <div class="absolute inset-x-0 top-0 h-0 border-l-[144px] border-l-transparent border-r-[144px] border-r-transparent border-t-[96px] border-t-pink-400 rounded-t-lg origin-top transition-transform duration-700" id="flap"></div>
+                <div class="w-12 h-12 bg-red-500 rounded-full absolute z-20 shadow-md flex items-center justify-center text-2xl animate-pulse">💌</div>
+            </div>
+            <p class="text-white text-center mt-8 font-bold text-lg animate-bounce">Click to Open</p>
+        </div>
+    </div>
+
+    <!-- === SCREEN 3: LETTER === -->
+    <div id="letterContent" class="absolute inset-0 flex items-center justify-center z-[200] hidden-panel bg-black/60 backdrop-blur-sm" onclick="closeLetter()">
+        <div class="bg-[#fffdf0] p-8 md:p-12 max-w-lg w-[90%] shadow-[0_20px_50px_rgba(0,0,0,0.5)] transform -rotate-2 relative cursor-pointer overflow-y-auto max-h-[80vh] custom-scrollbar">
+            <div class="absolute -top-4 left-1/2 -translate-x-1/2 w-32 h-8 bg-white/40 border-l-2 border-r-2 border-dotted border-white/60 transform rotate-1"></div>
+            <h2 class="handwriting text-5xl text-pink-600 mb-6 text-center">My Dearest Arooja</h2>
+            <div class="handwriting text-2xl md:text-3xl leading-relaxed text-gray-700 space-y-4">
+                <p>Happy Birthday my love! 🎉</p>
+                <p>It's your dayy my princess Aroojaa >w< Since May 18th, these past 8 months have been the best months I ever had in my entire life.</p>
+                <p>We'll count on till the last breath of us hopefully baby :3</p>
+                <p>You are my sunshine on the cloudiest days and the calm in every storm. Every laugh, every late-night talk, and every moment with you is a treasure I hold close to my heart.</p>
+                <p>I love you more than words could ever explain.</p>
+                <p class="text-right mt-8">- Your Nandu ❤️</p>
+            </div>
+            <p class="text-center text-xs text-gray-400 mt-8 font-sans">(Click anywhere to close)</p>
+        </div>
+    </div>
+
+    <!-- === SCREEN 4: WRAPPED STORIES === -->
+    <div id="wrappedSequence" class="story-container hidden-panel">
+        <div class="story-bars">
+            <div class="bar"><div class="bar-fill" id="bar1"></div></div>
+            <div class="bar"><div class="bar-fill" id="bar2"></div></div>
+            <div class="bar"><div class="bar-fill" id="bar3"></div></div>
+            <div class="bar"><div class="bar-fill" id="bar4"></div></div>
+        </div>
+
+        <div class="story-slide active bg-gradient-to-b from-purple-800 to-black" id="slide1" onclick="nextSlide(1)">
+            <h1 class="block-font text-6xl md:text-8xl mb-4 text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-pink-500 slide-up">2025</h1>
+            <h2 class="text-4xl font-bold slide-up" style="animation-delay: 0.2s">WRAPPED</h2>
+            <div class="mt-8 text-2xl slide-up" style="animation-delay: 0.4s">Nandu <span class="text-red-500">❤️</span> Arooja</div>
+            <p class="mt-12 text-sm opacity-50 animate-pulse">(Tap to continue)</p>
+        </div>
+
+        <div class="story-slide bg-blue-900" id="slide2" onclick="nextSlide(2)">
+            <p class="text-xl mb-8 slide-up">We've been vibing for</p>
+            <h1 class="block-font text-8xl text-yellow-300 zoom-in" id="storyDayCount">250</h1>
+            <p class="text-2xl mt-4 font-bold slide-up" style="animation-delay: 0.3s">DAYS</p>
+            <p class="mt-8 text-lg opacity-80 slide-up" style="animation-delay: 0.6s">Since May 18, 2025</p>
+        </div>
+
+        <div class="story-slide bg-green-900" id="slide3" onclick="nextSlide(3)">
+            <h2 class="text-4xl font-bold mb-8 slide-up">Our Top Genres</h2>
+            <div class="space-y-6 w-full max-w-sm">
+                <div class="bg-white/10 p-4 rounded-xl flex items-center gap-4 slide-up" style="animation-delay: 0.2s">
+                    <img src="https://img.icons8.com/color/48/minecraft-grass-cube.png" class="w-10 h-10">
+                    <div class="text-left"><h3 class="font-bold">Minecraft</h3><p class="text-sm opacity-70">Creative Mode</p></div>
+                </div>
+                <div class="bg-white/10 p-4 rounded-xl flex items-center gap-4 slide-up" style="animation-delay: 0.4s">
+                    <img src="https://img.icons8.com/color/48/roblox.png" class="w-10 h-10">
+                    <div class="text-left"><h3 class="font-bold">Roblox</h3><p class="text-sm opacity-70">Obby Experts</p></div>
+                </div>
+                <div class="bg-white/10 p-4 rounded-xl flex items-center gap-4 slide-up" style="animation-delay: 0.6s">
+                    <i data-lucide="phone" class="w-10 h-10 text-purple-400"></i>
+                    <div class="text-left"><h3 class="font-bold">Calls</h3><p class="text-sm opacity-70">Endless Hours</p></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="story-slide bg-pink-900" id="slide4" onclick="nextSlide(4)">
+            <h2 class="text-3xl font-bold mb-6 slide-up">Core Memories</h2>
+            <div class="grid grid-cols-2 gap-4 w-full max-w-md p-4">
+                <div class="h-40 bg-gray-300 rounded-lg overflow-hidden zoom-in" style="animation-delay: 0.2s"><img src="album/kimc.png" class="w-full h-full object-cover"></div>
+                <div class="h-40 bg-gray-300 rounded-lg overflow-hidden zoom-in" style="animation-delay: 0.4s"><img src="album/eyess.jpg"></div>
+                <div class="col-span-2 h-40 bg-gray-300 rounded-lg overflow-hidden zoom-in" style="animation-delay: 0.6s"><img src="album/mc-lay.png" class="w-full h-full object-cover"></div>
+            </div>
+        </div>
+
+        <div class="story-slide bg-black" id="slide5" onclick="finishWrapped()">
+            <h1 class="text-5xl font-bold mb-4 slide-up">Ready for 2026?</h1>
+            <p class="text-xl slide-up" style="animation-delay: 0.2s">Your dashboard is ready.</p>
+            <button class="mt-12 px-8 py-3 bg-white text-black font-bold rounded-full animate-bounce">Open Gifts from hubbyy 🎁</button>
+        </div>
+    </div>
+
+    <!-- === SCREEN 5: DASHBOARD HOME === -->
+    <div id="dashboard" class="absolute inset-0 z-30 hidden-panel">
+        
+        <div id="home-content" class="absolute inset-0 flex flex-col items-center justify-center transition-opacity duration-500">
+            <div class="absolute top-12 text-center">
+                <h1 class="handwriting text-6xl text-white drop-shadow-md">Happy Birthday myy Princess :33</h1>
+                <div class="mt-2 text-white font-bold bg-white/20 px-4 py-1 rounded-full inline-block backdrop-blur-sm">Arooja's Space</div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-8 md:gap-16 mt-10 max-w-lg mx-auto p-4">
+                <!-- Music App -->
+                <div class="app-icon flex flex-col items-center group" onclick="openApp('musicApp')">
+                    <div class="w-20 h-20 md:w-24 md:h-24 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-2xl shadow-lg flex items-center justify-center text-white border-2 border-white/50">
+                        <i data-lucide="music" class="w-10 h-10"></i>
+                    </div>
+                    <span class="mt-2 text-white font-bold text-sm bg-black/20 px-2 rounded">Music</span>
+                </div>
+
+                <!-- Memories App -->
+                <div class="app-icon flex flex-col items-center group" onclick="openApp('memoriesApp')">
+                    <div class="w-20 h-20 md:w-24 md:h-24 bg-gradient-to-br from-pink-400 to-rose-500 rounded-2xl shadow-lg flex items-center justify-center text-white border-2 border-white/50">
+                        <i data-lucide="image" class="w-10 h-10"></i>
+                    </div>
+                    <span class="mt-2 text-white font-bold text-sm bg-black/20 px-2 rounded">Memories</span>
+                </div>
+
+                <!-- Note App -->
+                <div class="app-icon flex flex-col items-center group" onclick="openNoteApp()">
+                    <div class="w-20 h-20 md:w-24 md:h-24 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-2xl shadow-lg flex items-center justify-center text-white border-2 border-white/50">
+                        <i data-lucide="mail" class="w-10 h-10"></i>
+                    </div>
+                    <span class="mt-2 text-white font-bold text-sm bg-black/20 px-2 rounded">Note</span>
+                </div>
+
+                <!-- Puzzle App -->
+                <div class="app-icon flex flex-col items-center group" onclick="openApp('puzzleApp')">
+                    <div class="w-20 h-20 md:w-24 md:h-24 bg-gradient-to-br from-teal-400 to-emerald-500 rounded-2xl shadow-lg flex items-center justify-center text-white border-2 border-white/50">
+                        <i data-lucide="puzzle" class="w-10 h-10"></i>
+                    </div>
+                    <span class="mt-2 text-white font-bold text-sm bg-black/20 px-2 rounded">Puzzle</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- APP: MUSIC -->
+        <div id="musicApp" class="absolute inset-0 bg-black/40 backdrop-blur-xl hidden-panel flex flex-col items-center justify-center z-50">
+            <button onclick="closeApp('musicApp')" class="absolute top-6 left-6 flex items-center gap-2 text-white font-bold hover:text-pink-300 transition">
+                <i data-lucide="arrow-left"></i> Home
+            </button>
+            <div class="glass-panel p-8 rounded-full w-64 h-64 md:w-80 md:h-80 flex items-center justify-center relative mb-6">
+                <div id="cdDisk" class="cd-disk w-full h-full flex items-center justify-center border-[10px] border-black/80">
+                    <div class="w-24 h-24 bg-pink-500 rounded-full flex items-center justify-center text-white font-bold text-center p-2 text-xs">
+                        Birthday<br>Mix
+                    </div>
+                </div>
+            </div>
+            <div class="text-center text-white mb-4">
+                <h2 class="text-3xl font-bold">Us Vibe</h2>
+                <p class="opacity-70">Playing now...</p>
+            </div>
+            <div class="flex items-center gap-6 mb-6">
+                <button class="p-4 rounded-full bg-white/20 hover:bg-white/40 transition"><i data-lucide="skip-back" class="text-white"></i></button>
+                <button onclick="toggleMusic()" class="p-6 rounded-full bg-pink-500 hover:bg-pink-600 transition shadow-lg transform hover:scale-105">
+                    <i data-lucide="play" id="playIcon" class="text-white fill-current w-8 h-8"></i>
+                </button>
+                <button class="p-4 rounded-full bg-white/20 hover:bg-white/40 transition"><i data-lucide="skip-forward" class="text-white"></i></button>
+            </div>
+            <div class="w-full max-w-sm max-h-48 overflow-y-auto custom-scrollbar space-y-2 px-2">
+                <!-- Song List: Function restored! -->
+                <div class="song-item flex items-center gap-3 p-2 rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer transition" onclick="playSong('music/seasons.mp3', 'seasons', 'Wave to Earth')">
+                    <div class="w-10 h-10 bg-green-500/20 rounded flex items-center justify-center"><i data-lucide="music" class="w-4 h-4 text-green-300"></i></div>
+                    <div class="text-left"><p class="text-white font-bold text-sm">Seasons</p><p class="text-white/60 text-xs">Our Songg >W<</p></div>
+                </div>
+
+                <div class="song-item flex items-center gap-3 p-2 rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer transition" onclick="playSong('music/birdsofafeather.mp3', 'Birds Of A Feather', 'Billie Elish')">
+                    <div class="w-10 h-10 bg-purple-500/20 rounded flex items-center justify-center"><i data-lucide="headphones" class="w-4 h-4 text-purple-300"></i></div>
+                    <div class="text-left"><p class="text-white font-bold text-sm">Birds Of A Feather</p><p class="text-white/60 text-xs">Billiee!!</p></div>
+                </div>
+
+                <div class="song-item flex items-center gap-3 p-2 rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer transition" onclick="playSong('music/jotum.mp3', 'Jo Tum Mere Ho', 'Anuv Jain')">
+                    <div class="w-10 h-10 bg-blue-500/20 rounded flex items-center justify-center"><i data-lucide="mic-2" class="w-4 h-4 text-blue-300"></i></div>
+                    <div class="text-left"><p class="text-white font-bold text-sm">Jo Tum Mere Ho</p><p class="text-white/60 text-xs">That one song that I sang for you for the first time ever >w< </p></div>
+                </div>
+
+                <div class="song-item flex items-center gap-3 p-2 rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer transition" onclick="playSong('music/song4.mp3', 'Our Anthem', 'Love u')">
+                    <div class="w-10 h-10 bg-red-500/20 rounded flex items-center justify-center"><i data-lucide="heart" class="w-4 h-4 text-red-300"></i></div>
+                    <div class="text-left"><p class="text-white font-bold text-sm">Our Anthem</p><p class="text-white/60 text-xs">Love u</p></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- APP: MEMORIES (Full Screen Overlay) -->
+        <div id="memoriesApp" class="absolute inset-0 bg-black/20 backdrop-blur-md hidden-panel z-50 overflow-hidden">
+            <div class="absolute top-0 left-0 w-full p-6 flex justify-between items-center z-[2000] pointer-events-none">
+                <button onclick="closeApp('memoriesApp')" class="pointer-events-auto flex items-center gap-2 text-white font-bold bg-black/30 px-4 py-2 rounded-full hover:bg-black/50 transition">
+                    <i data-lucide="arrow-left"></i> Home
+                </button>
+                <span class="text-white/80 font-bold bg-black/30 px-4 py-2 rounded-full text-xs md:text-sm">Drag to move • Pinch/Corner to Resize • Tap to View</span>
+            </div>
+            
+            <div id="dragArea" class="w-full h-full relative">
+                <!-- Polaroid 1 -->
+                <div class="draggable absolute" style="width: 200px; height: 240px; top: 20%; left: 10%;" data-x="0" data-y="0">
+                    <div class="draggable-img-wrapper">
+                        <img src="album/dti.png">
+                    </div>
+                    <p class="draggable-caption">DTI 💅💅</p>
+                </div>
+                <!-- Polaroid 2 -->
+                <div class="draggable absolute" style="width: 210px; height: 250px; top: 30%; right: 10%; transform: rotate(3deg);" data-x="0" data-y="0">
+                    <div class="draggable-img-wrapper">
+                        <img src="album/eyess.jpg">
+                    </div>
+                    <p class="draggable-caption">The Eyes I Fell in Love With >w< </p>
+                </div>
+                <!-- Polaroid 3 -->
+                <div class="draggable absolute" style="width: 240px; height: 280px; bottom: 15%; left: 20%; transform: rotate(-2deg);" data-x="0" data-y="0">
+                    <div class="draggable-img-wrapper">
+                        <img src="album/im11age.png">
+                    </div>
+                    <p class="draggable-caption">Cute Roblox momentss :3</p>
+                </div>
+                <!-- Polaroid 4 -->
+                <div class="draggable absolute" style="width: 180px; height: 220px; top: 10%; left: 40%; transform: rotate(12deg);" data-x="0" data-y="0">
+                    <div class="draggable-img-wrapper">
+                        <img src="album/ima11ge.png">
+                    </div>
+                    <p class="draggable-caption">Eeping on your lap Zzz..</p>
+                </div>
+                <!-- Polaroid 5 -->
+                <div class="draggable absolute" style="width: 190px; height: 230px; bottom: 10%; right: 15%; transform: rotate(-4deg);" data-x="0" data-y="0">
+                    <div class="draggable-img-wrapper">
+                        <img src="album/image.png">
+                    </div>
+                    <p class="draggable-caption">another dti duoo 😩</p>
+                </div>
+                <!-- Polaroid 6 -->
+                <div class="draggable absolute" style="width: 200px; height: 240px; top: 50%; left: 5%; transform: rotate(6deg);" data-x="0" data-y="0">
+                    <div class="draggable-img-wrapper">
+                        <img src="album/ChatGPT_Image_Jun_28_2025_06_42_30_AM.png">
+                    </div>
+                    <p class="draggable-caption">USS >w<</p>
+                </div>
+                <div class="draggable absolute" style="width: 200px; height: 240px; top: 50%; left: 5%; transform: rotate(6deg);" data-x="0" data-y="0">
+                    <div class="draggable-img-wrapper">
+                        <img src="album/kimc.png">
+                    </div>
+                    <p class="draggable-caption">kiss from 3k km >^< </p>
+                </div>
+                <!-- Polaroid 7 -->
+                <div class="draggable absolute" style="width: 220px; height: 260px; top: 50%; right: 5%; transform: rotate(-3deg);" data-x="0" data-y="0">
+                    <div class="draggable-img-wrapper">
+                        <img src="album/mc-lay.png">
+                    </div>
+                    <p class="draggable-caption">Our 1st Night in Minecraft :33</p>
+                </div>
+                <!-- Polaroid 8 -->
+                <div class="draggable absolute" style="width: 190px; height: 230px; top: 5%; right: 30%; transform: rotate(2deg);" data-x="0" data-y="0">
+                    <div class="draggable-img-wrapper">
+                        <img src="album/mewnkittys.png">
+                    </div>
+                    <p class="draggable-caption">Meow meow n my meow ;p</p>
+                </div>
+                <div class="draggable absolute" style="width: 190px; height: 230px; top: 5%; right: 30%; transform: rotate(2deg);" data-x="0" data-y="0">
+                    <div class="draggable-img-wrapper">
+                        <img src="album/minecraf.png">
+                    </div>
+                    <p class="draggable-caption">ongg we did it soo gudd hm :3</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- APP: PUZZLE -->
+        <div id="puzzleApp" class="absolute inset-0 bg-black/60 backdrop-blur-lg hidden-panel flex flex-col items-center justify-center z-50">
+            <button onclick="closeApp('puzzleApp')" class="absolute top-6 left-6 flex items-center gap-2 text-white font-bold hover:text-pink-300 transition z-50">
+                <i data-lucide="arrow-left"></i> Home
+            </button>
+            <div class="text-center mb-4">
+                <h2 class="text-3xl font-bold text-white">Fix Us! 🧩</h2>
+                <p class="text-white/70 text-sm">Tap a piece, then tap another to swap.</p>
+            </div>
+            
+            <div id="puzzleBoard">
+                <!-- Pieces generated by JS -->
+            </div>
+
+            <!-- Win Overlay inside Puzzle -->
+            <div id="puzzleWin" class="absolute inset-0 bg-black/80 flex flex-col items-center justify-center z-[60] hidden-panel p-6 text-center">
+                <div class="h-[60vh] w-auto max-w-full border-4 border-white shadow-2xl rounded-lg overflow-hidden mb-6 transform rotate-2">
+                    <img src="puzzle/meow.png" class="w-full h-full object-cover">
+                </div>
+                <h2 class="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-pink-400 to-purple-400 mb-2">Unbreakable!</h2>
+                <p class="text-white text-xl font-bold">"Distance doesn't matter babyy our love is unbreakable :p"</p>
+                <button onclick="closeApp('puzzleApp')" class="mt-8 px-6 py-2 bg-white text-black rounded-full font-bold">Back to Home</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Init Icons
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+
+        // --- STATE ---
+        const passcode = "0123";
+        let inputCode = "";
+        const audio = document.getElementById('bgMusic');
+        let isPlaying = false;
+        let slideTimer;
+        let hasSeenIntro = false;
+
+        // --- PUZZLE STATE ---
+        const puzzleSize = 3;
+        const puzzleImg = "puzzle/meow.png";
+        let puzzleArr = [];
+        let selectedPiece = null;
+
+        // --- 1. LOCK SCREEN ---
+        function addDigit(n) {
+            if(inputCode.length < 4) {
+                inputCode += String(n);
+                updateDots();
+                document.getElementById('lockError').style.opacity = '0';
+                if(inputCode.length === 4) setTimeout(checkCode, 100);
+            }
+        }
+
+        function clearDigits() { 
+            inputCode=""; 
+            updateDots(); 
+            document.getElementById('lockError').style.opacity = '0';
+        }
+
+        function updateDots() {
+            const dots = document.getElementById('dots').children;
+            for(let i=0; i<4; i++) {
+                if (i < inputCode.length) {
+                    dots[i].classList.remove('bg-white/30');
+                    dots[i].classList.add('bg-white');
+                } else {
+                    dots[i].classList.add('bg-white/30');
+                    dots[i].classList.remove('bg-white');
+                }
+            }
+        }
+
+        function checkCode() {
+            if(inputCode === passcode) {
+                document.getElementById('lockScreen').classList.add('hidden-panel');
+                
+                // Attempt to play music immediately on unlock (User Interaction)
+                if(audio) {
+                    audio.volume = 0.5;
+                    var promise = audio.play();
+                    if (promise !== undefined) {
+                        promise.then(_ => {
+                            isPlaying = true;
+                            // Update play icon state if UI is visible
+                            const icon = document.getElementById('playIcon');
+                            if(icon) icon.innerHTML = '<rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect>';
+                        }).catch(error => {
+                            console.log("Autoplay prevented, waiting for further interaction");
+                        });
+                    }
+                }
+
+                setTimeout(() => { document.getElementById('lockScreen').style.display='none'; showEnvelope(); }, 500);
+            } else {
+                const err = document.getElementById('lockError');
+                err.innerText = "Wrong passcode!";
+                err.style.opacity = '1';
+                const panel = document.querySelector('#lockScreen .glass-panel');
+                panel.animate([ { transform: 'translateX(0px)' }, { transform: 'translateX(-10px)' }, { transform: 'translateX(10px)' }, { transform: 'translateX(0px)' } ], { duration: 300 });
+                if (navigator.vibrate) navigator.vibrate(200);
+                setTimeout(clearDigits, 800);
+            }
+        }
+
+        // --- 2. ENVELOPE & LETTER ---
+        function showEnvelope() { document.getElementById('envelopeScreen').classList.remove('hidden-panel'); }
+        
+        function openLetter() {
+            document.getElementById('flap').style.transform = "rotateX(180deg)";
+            setTimeout(() => {
+                document.getElementById('envelopeScreen').classList.add('hidden-panel');
+                document.getElementById('letterContent').classList.remove('hidden-panel');
+                if (window.confetti) triggerConfetti();
+            }, 600);
+        }
+
+        function openNoteApp() {
+            document.getElementById('home-content').style.opacity = '0';
+            setTimeout(() => document.getElementById('home-content').style.pointerEvents = 'none', 300);
+            const letter = document.getElementById('letterContent');
+            letter.classList.remove('hidden-panel');
+            letter.style.display = 'flex';
+            letter.animate([{opacity:0, transform:'scale(0.9)'}, {opacity:1, transform:'scale(1)'}], {duration:400, fill:'forwards'});
+        }
+
+        function closeLetter() {
+            document.getElementById('letterContent').classList.add('hidden-panel');
+            setTimeout(() => {
+                document.getElementById('letterContent').style.display = 'none';
+                if (!hasSeenIntro) {
+                    hasSeenIntro = true;
+                    startWrapped();
+                } else {
+                    document.getElementById('home-content').style.pointerEvents = 'auto';
+                    document.getElementById('home-content').style.opacity = '1';
+                }
+            }, 500);
+        }
+
+        // --- 3. WRAPPED LOGIC ---
+        function startWrapped() {
+            document.getElementById('wrappedSequence').classList.remove('hidden-panel');
+            const start = new Date("2025-05-18");
+            const now = new Date("2026-01-23");
+            const diff = Math.floor((now - start) / (1000 * 60 * 60 * 24));
+            document.getElementById('storyDayCount').innerText = diff;
+            showSlide(1);
+        }
+
+        function showSlide(n) {
+            clearTimeout(slideTimer);
+            const totalSlides = 5;
+            for(let i=1; i<=totalSlides; i++) {
+                const el = document.getElementById(`slide${i}`);
+                el.classList.remove('active');
+                el.style.display='none'; 
+                el.offsetHeight; 
+                el.style.display='flex';
+            }
+            document.getElementById(`slide${n}`).classList.add('active');
+            for(let i=1; i<=totalSlides; i++) {
+                document.getElementById(`bar${i}`).style.width = (i < n) ? '100%' : '0%';
+                document.getElementById(`bar${i}`).style.transition = 'none';
+            }
+            setTimeout(() => {
+                document.getElementById(`bar${n}`).style.transition = 'width 5s linear';
+                document.getElementById(`bar${n}`).style.width = '100%';
+            }, 50);
+            if (n < totalSlides) slideTimer = setTimeout(() => nextSlide(n), 5000);
+        }
+
+        function nextSlide(current) { showSlide(current + 1); }
+
+        function finishWrapped() {
+            clearTimeout(slideTimer);
+            document.getElementById('wrappedSequence').classList.add('hidden-panel');
+            setTimeout(() => {
+                document.getElementById('wrappedSequence').style.display = 'none';
+                document.getElementById('dashboard').classList.remove('hidden-panel');
+                if (window.confetti) triggerConfetti();
+            }, 500);
+        }
+
+        // --- 4. APP LOGIC ---
+        function openApp(appId) {
+            document.getElementById('home-content').style.opacity = '0';
+            setTimeout(() => document.getElementById('home-content').style.pointerEvents = 'none', 300);
+            const app = document.getElementById(appId);
+            app.classList.remove('hidden-panel');
+            app.animate([{opacity:0, transform:'scale(0.9)'}, {opacity:1, transform:'scale(1)'}], {duration:400, fill:'forwards'});
+            
+            if(appId === 'puzzleApp') initPuzzle();
+            if(appId === 'memoriesApp') initMemoriesInteraction();
+        }
+
+        function closeApp(appId) {
+            const app = document.getElementById(appId);
+            app.animate([{opacity:1}, {opacity:0}], {duration:300}).onfinish = () => app.classList.add('hidden-panel');
+            document.getElementById('home-content').style.pointerEvents = 'auto';
+            document.getElementById('home-content').style.opacity = '1';
+        }
+
+        // --- 5. PUZZLE LOGIC ---
+        function initPuzzle() {
+            const board = document.getElementById('puzzleBoard');
+            board.innerHTML = '';
+            puzzleArr = [];
+            for(let i=0; i<puzzleSize*puzzleSize; i++) puzzleArr.push(i);
+            puzzleArr.sort(() => Math.random() - 0.5);
+
+            puzzleArr.forEach((originalIndex, currentIndex) => {
+                const piece = document.createElement('div');
+                piece.className = 'puzzle-piece';
+                piece.dataset.current = currentIndex;
+                piece.dataset.original = originalIndex;
+                const row = Math.floor(originalIndex / puzzleSize);
+                const col = originalIndex % puzzleSize;
+                piece.style.backgroundImage = `url('${puzzleImg}')`;
+                piece.style.backgroundPosition = `-${col * 100}px -${row * 133.33}px`;
+                piece.onclick = () => handlePieceClick(piece);
+                board.appendChild(piece);
+            });
+            document.getElementById('puzzleWin').classList.add('hidden-panel');
+        }
+
+        function handlePieceClick(piece) {
+            if(!selectedPiece) {
+                selectedPiece = piece;
+                piece.classList.add('selected');
+            } else {
+                const prevPiece = selectedPiece;
+                const prevBg = prevPiece.style.backgroundPosition;
+                const prevOrig = prevPiece.dataset.original;
+
+                prevPiece.style.backgroundPosition = piece.style.backgroundPosition;
+                piece.style.backgroundPosition = prevBg;
+
+                prevPiece.dataset.original = piece.dataset.original;
+                piece.dataset.original = prevOrig;
+
+                prevPiece.classList.remove('selected');
+                selectedPiece = null;
+                checkPuzzleWin();
+            }
+        }
+
+        function checkPuzzleWin() {
+            const pieces = document.querySelectorAll('.puzzle-piece');
+            let isWin = true;
+            pieces.forEach((p, i) => { if(parseInt(p.dataset.original) !== i) isWin = false; });
+
+            if(isWin) {
+                setTimeout(() => {
+                    if (window.confetti) {
+                        confetti({ particleCount: 200, spread: 100, origin: { y: 0.6 } });
+                    }
+                    const winScreen = document.getElementById('puzzleWin');
+                    winScreen.classList.remove('hidden-panel');
+                    winScreen.animate([{opacity:0, transform:'scale(0.8)'}, {opacity:1, transform:'scale(1)'}], {duration:500});
+                }, 300);
+            }
+        }
+
+        // --- 6. DRAGGABLE, RESIZABLE & FULLSCREEN ---
+        function initMemoriesInteraction() {
+            if (typeof interact !== 'undefined') {
+                interact('.draggable')
+                    .draggable({
+                        listeners: {
+                            move (event) {
+                                var target = event.target;
+                                var x = (parseFloat(target.getAttribute('data-x')) || 0) + event.dx;
+                                var y = (parseFloat(target.getAttribute('data-y')) || 0) + event.dy;
+                                target.style.transform = 'translate(' + x + 'px, ' + y + 'px)';
+                                target.setAttribute('data-x', x);
+                                target.setAttribute('data-y', y);
+                                target.style.zIndex = 1000;
+                            }
+                        }
+                    })
+                    .resizable({
+                        edges: { left: true, right: true, bottom: true, top: true },
+                        listeners: {
+                            move (event) {
+                                var target = event.target;
+                                var x = (parseFloat(target.getAttribute('data-x')) || 0);
+                                var y = (parseFloat(target.getAttribute('data-y')) || 0);
+
+                                target.style.width = event.rect.width + 'px';
+                                target.style.height = event.rect.height + 'px';
+
+                                x += event.deltaRect.left;
+                                y += event.deltaRect.top;
+
+                                target.style.transform = 'translate(' + x + 'px, ' + y + 'px)';
+                                target.setAttribute('data-x', x);
+                                target.setAttribute('data-y', y);
+                            }
+                        },
+                        modifiers: [
+                            interact.modifiers.restrictEdges({ outer: 'parent' }),
+                            interact.modifiers.restrictSize({ min: { width: 140, height: 180 }, max: { width: 500, height: 600 } })
+                        ],
+                        inertia: true
+                    })
+                    .gesturable({
+                        listeners: {
+                            move (event) {
+                                var target = event.target;
+                                var currentWidth = parseFloat(target.style.width) || target.offsetWidth;
+                                var currentHeight = parseFloat(target.style.height) || target.offsetHeight;
+                                
+                                var newWidth = currentWidth * (1 + event.ds);
+                                var newHeight = currentHeight * (1 + event.ds);
+
+                                // Clamp values based on CSS constraints
+                                newWidth = Math.min(Math.max(newWidth, 140), 500);
+                                newHeight = Math.min(Math.max(newHeight, 180), 600);
+
+                                target.style.width = newWidth + 'px';
+                                target.style.height = newHeight + 'px';
+                            }
+                        }
+                    })
+                    .on('tap', function (event) {
+                        // Check if tap target is image
+                        const img = event.currentTarget.querySelector('img');
+                        // Use event.target to ensure we clicked inside the image wrapper or similar
+                        // Note: pointer-events-none on image wrapper might block direct clicks on img tag,
+                        // but event bubbles up. The layout ensures text is separate.
+                        if (img) openFullscreen(img.src);
+                    });
+            }
+        }
+
+        function openFullscreen(src) {
+            const fs = document.getElementById('fullscreenPhoto');
+            const img = document.getElementById('fullscreenImg');
+            img.src = src;
+            fs.classList.add('active');
+        }
+
+        function closeFullscreen() {
+            document.getElementById('fullscreenPhoto').classList.remove('active');
+        }
+
+        // NEW: Play specific song function
+        function playSong(src, title, subtitle) {
+            audio.src = src;
+            audio.play().then(() => {
+                isPlaying = true;
+                // Update UI
+                document.querySelector('#musicApp h2').innerText = title;
+                document.querySelector('#musicApp p').innerText = subtitle;
+                
+                // Update Icon to Pause
+                const icon = document.getElementById('playIcon');
+                if(icon) icon.innerHTML = '<rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect>';
+                
+                // Start Spin
+                const disk = document.getElementById('cdDisk');
+                if(disk) disk.style.animationPlayState = 'running';
+            }).catch(e => console.log("Error playing song:", e));
+        }
+
+        function toggleMusic() {
+            const disk = document.getElementById('cdDisk');
+            if(isPlaying) {
+                audio.pause();
+                disk.style.animationPlayState = 'paused';
+                document.getElementById('playIcon').innerHTML = '<polygon points="5 3 19 12 5 21 5 3"></polygon>';
+            } else {
+                audio.play();
+                disk.style.animationPlayState = 'running';
+                document.getElementById('playIcon').innerHTML = '<rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect>';
+            }
+            isPlaying = !isPlaying;
+        }
+
+        function triggerConfetti() {
+            confetti({ particleCount: 150, spread: 100, origin: { y: 0.6 } });
+        }
+    </script>
+</body>
+</html>
